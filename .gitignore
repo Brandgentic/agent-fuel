@@ -1,0 +1,49 @@
+# Local builds, previews and packages
+.build/
+.DS_Store
+*.app/
+*.zip
+*.dmg
+*.xcuserstate
+xcuserdata/
+DerivedData/
+
+# Python and JavaScript
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+
+# Machine-local provider data and credentials
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.mobileprovision
+Agent Fuel Data.json
+Agent Fuel.js
+Agent Gauge.js
+agent-fuel-cache.json
+usage.json
+live*.json
+*.jsonl
+*.log
+
+# Keep local captures, account exports and session databases private
+*.png
+*.jpg
+*.jpeg
+*.heic
+*.mov
+*.mp4
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
+*.pfx
+*.bak
+*.env
+auth.json
+credentials.json
+secrets/
