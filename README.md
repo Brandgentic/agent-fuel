@@ -6,7 +6,7 @@ Agent Fuel displays remaining AI usage allowances and reset times on a Mac deskt
 
 Each gauge starts full and drains clockwise. Green means more than 50% remains, yellow means 26–50%, orange means 11–25%, and red means 10% or less. A dash means the provider has no current reading for that window. Zero means the allowance is exhausted.
 
-The full view separates Codex, Claude, model-specific Claude limits when available, and Antigravity Gemini. The smaller layouts summarize the primary allowances. Antigravity’s separate Claude/GPT allowance is hidden. Daily token counts cover local Codex and Claude activity on the collector Mac, including cached tokens. They reset at local midnight. A provider’s quota can include activity from other devices.
+The full view separates Codex, Claude, model-specific Claude limits when available, and Antigravity Gemini. The smaller layouts summarize the primary allowances. Antigravity’s separate Claude/GPT allowance is hidden. Daily token counts cover local Codex and Claude activity on the collector Mac, including cached tokens. The large widget splits them into **Cached** (input read from cache) and **Uncached** (all other input, cache writes, and generated output). The **Total** column includes both. Counts reset at local midnight. Each figure is rounded independently. A provider’s quota can include activity from other devices.
 
 ## Build and verify
 

@@ -12,10 +12,10 @@ func sampleSnapshot(at now: Date = Date()) -> Snapshot {
     let extra = External(claude: quota([(300, 76), (10080, 19)]),
                          fable: quota([(10080, 42)]),
                          gemini: quota([(300, 83), (10080, 58)]),
-                         claudeTokens: 1_250_000)
+                         claudeTokens: 1_250_000, claudeCachedTokens: 990_000)
     return Snapshot(observed: codex.observed, windows: codex.windows,
                     midnight: t - 3600, tomorrow: t + 82800, tokens: 2_500_000,
-                    incomplete: false, extra: extra)
+                    incomplete: false, extra: extra, cachedTokens: 2_050_000)
 }
 
 func preview(to dir:URL, current: Snapshot) throws {
@@ -27,7 +27,7 @@ func preview(to dir:URL, current: Snapshot) throws {
     var example = current
     example.windows = quota([(300,100),(10080,22)]).windows
     example.extra = External(claude:quota([(300,10),(10080,49)]), fable:quota([(10080,100)]),
-        gemini:quota([(300,73),(10080,30)]),partner:quota([(10080,0)],80000),claudeTokens:102000000)
+        gemini:quota([(300,73),(10080,30)]),partner:quota([(10080,0)],80000),claudeTokens:102000000,claudeCachedTokens:98000000)
     var empty = current
     empty.observed = 0
     empty.windows = []

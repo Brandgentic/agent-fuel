@@ -119,7 +119,8 @@ function fuelFace(data, now, small, large=false) {
     text(asOf(groups),16,30,105,10.5,asOf(groups).startsWith("Stale")?warn:muted,"medium")
     intervals.forEach((m,i)=>text(labels[m],115+col*i,22,col,13,muted,"semibold","center"))
     line([[16,40],[334,40]],1,track)
-    const row = 277/groups.length
+    const footer = 287
+    const row = (footer-40)/groups.length
     groups.forEach((g,j)=>{
       const y=40+row*(j+.5)
       const old = now-g.observed>3600
@@ -149,12 +150,24 @@ function fuelFace(data, now, small, large=false) {
       })
       if (j<groups.length-1) line([[16,y+row/2],[334,y+row/2]],.7,track)
     })
-    line([[16,317],[334,317]],1,track)
-    const local = today ? count(data.tokens) : "—"
-    const c = now>=data.midnight && now<data.tomorrow && Number.isFinite(extra.claudeTokens) ? count(extra.claudeTokens) : "—"
-    text("Tokens today",16,340,95,12,muted,"medium")
-    text("Codex "+local,111,340,106,13,ink,"semibold","center")
-    text("Claude "+c,217,340,116,13,ink,"semibold","right")
+    line([[16,footer],[334,footer]],1,track)
+    const ends = [171,255,334]
+    text("Tokens today",16,footer+15,85,12,muted,"semibold")
+    const columns = ["Cached","Uncached","Total"]
+    columns.forEach((label,i)=>{
+      text(label,ends[i]-73,footer+15,73,12,muted,"medium","right")
+    })
+    function tokenRow(label, y, total, cached) {
+      const current = now>=data.midnight && now<data.tomorrow && Number.isSafeInteger(total) && total>=0
+      const split = current && Number.isSafeInteger(cached) && cached>=0 && cached<=total
+      const values = [split ? cached : null, split ? total-cached : null, current ? total : null]
+      text(label,16,y,78,13,ink,"semibold")
+      values.forEach((value,i)=>{
+        text(value===null ? "—" : count(value),ends[i]-73,y,73,13,ink,"semibold","right")
+      })
+    }
+    tokenRow("Codex",footer+37,today ? data.tokens : null,data.cachedTokens)
+    tokenRow("Claude",footer+59,extra.claudeTokens,extra.claudeCachedTokens)
     return face
   }
   if (small) {

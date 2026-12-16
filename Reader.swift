@@ -15,13 +15,17 @@ struct Snapshot: Codable, Equatable {
     var tokens: Int
     var incomplete: Bool
     var extra: External? = nil
+    var cachedTokens: Int? = nil
 }
 
 #if !VIEWER
 private struct Record: Decodable {
     struct Payload: Decodable {
         struct Stats: Decodable {
-            struct Count: Decodable { let total_tokens: Int }
+            struct Count: Decodable {
+                let total_tokens: Int
+                let cached_input_tokens: Int?
+            }
             let total_token_usage: Count?
             let last_token_usage: Count?
         }
@@ -62,7 +66,7 @@ private struct State {
     var previous: Int?
     var latest = Date.distantPast
     var windows = [Window]()
-    var charges = Set<Charge>()
+    var charges = [Charge: Int?]()
     var incomplete = false
 }
 
@@ -114,7 +118,10 @@ final class Reader {
                     state.incomplete = true
                     continue
                 }
-                state.charges.insert(Charge(timestamp: event.timestamp, total: total, amount: n))
+                // Match the original deduplication key, even across copies with different cache metadata.
+                let charge = Charge(timestamp: event.timestamp, total: total, amount: n)
+                let cached = info.last_token_usage?.cached_input_tokens.flatMap { (0...n).contains($0) ? $0 : nil }
+                state.charges.updateValue(cached, forKey: charge)
             }
             state.offset += start - pending.startIndex
             pending = Data(pending[start...])
@@ -133,7 +140,7 @@ final class Reader {
         var incomplete = false
         var latest = Date.distantPast
         var windows = [Window]()
-        var charges = Set<Charge>()
+        var charges = [Charge: Int?]()
         let keys: Set<URLResourceKey> = [.contentModificationDateKey, .fileSizeKey, .isRegularFileKey]
         let items = FileManager.default.enumerator(at: root, includingPropertiesForKeys: Array(keys),
             options: [.skipsHiddenFiles], errorHandler: { _,_ in incomplete = true; return true })
@@ -147,14 +154,20 @@ final class Reader {
                 let state = try scan(url, modified: modified, size: size)
                 fresh[url] = state
                 if state.latest > latest { latest = state.latest; windows = state.windows }
-                charges.formUnion(state.charges)
+                charges.merge(state.charges) { existing, incoming in existing ?? incoming }
                 incomplete = incomplete || state.incomplete
             } catch { incomplete = true }
         }
         cache = fresh
+        // An old log without a cache breakdown still has a valid overall total.
+        let cached = charges.values.reduce(Optional(0)) { partial, amount -> Int? in
+            guard let partial, let amount else { return nil }
+            return partial + amount
+        }
         return Snapshot(observed: max(0, Int(latest.timeIntervalSince1970)), windows: windows,
                         midnight: Int(today.timeIntervalSince1970), tomorrow: Int(tomorrow.timeIntervalSince1970),
-                        tokens: charges.reduce(0) { $0 + $1.amount }, incomplete: incomplete)
+                        tokens: charges.keys.reduce(0) { $0 + $1.amount }, incomplete: incomplete,
+                        cachedTokens: incomplete ? nil : cached)
     }
 }
 #endif

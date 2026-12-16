@@ -13,6 +13,7 @@ struct External: Codable, Equatable {
     var gemini: Quota?
     var partner: Quota?
     var claudeTokens: Int?
+    var claudeCachedTokens: Int?
 
     mutating func merge(_ fresh: External) {
         if let general = fresh.claude {
@@ -25,7 +26,10 @@ struct External: Codable, Equatable {
             gemini = fresh.gemini
             partner = fresh.partner
         }
-        if let total = fresh.claudeTokens { claudeTokens = total }
+        if let total = fresh.claudeTokens {
+            claudeTokens = total
+            claudeCachedTokens = fresh.claudeCachedTokens
+        }
     }
 }
 
@@ -87,6 +91,7 @@ final class Services {
         let now = Int(Date().timeIntervalSince1970)
         if data.tomorrow != rollover {
             cache.claudeTokens = nil
+            cache.claudeCachedTokens = nil
             lastCheck = 0
             rollover = data.tomorrow
         }

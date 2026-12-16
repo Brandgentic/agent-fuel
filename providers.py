@@ -185,13 +185,23 @@ def claude_tokens():
                     if when.astimezone().date() != day:
                         continue
                     usage = message['usage']
-                    total = sum(usage.get(key,0) or 0 for key in
-                                ('input_tokens','output_tokens','cache_creation_input_tokens','cache_read_input_tokens'))
+                    total = sum(usage.get(field,0) or 0 for field in
+                                ('input_tokens','output_tokens','cache_creation_input_tokens'))
                     key = (row.get('requestId'), message['id'])
-                    charges[key] = max(total, charges.get(key,0))
+                    cached = usage.get('cache_read_input_tokens')
+                    if type(cached) is not int or cached < 0:
+                        cached = None
+                    total += cached or 0
+                    # Keep both counts from the same response, never sum duplicate blocks.
+                    previous = charges.get(key)
+                    if previous is None or total > previous[0] or (total == previous[0] and cached is not None):
+                        charges[key] = (total, cached)
                 except (KeyError, ValueError, TypeError):
                     continue
-    return sum(charges.values())
+    result = {'claudeTokens': sum(total for total, _ in charges.values())}
+    if all(cached is not None for _, cached in charges.values()):
+        result['claudeCachedTokens'] = sum(cached for _, cached in charges.values())
+    return result
 
 
 def collect():
@@ -203,8 +213,6 @@ def collect():
                 data = job.result()
                 if isinstance(data, dict):
                     result.update(data)
-                elif isinstance(data, int):
-                    result['claudeTokens'] = data
             except Exception:
                 # A missing login or an unavailable CLI must not suppress other providers.
                 continue

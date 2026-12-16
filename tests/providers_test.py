@@ -55,7 +55,13 @@ Resets Jan 2 at 7am (America/New_York)
                     input_tokens=50,output_tokens=n,cache_creation_input_tokens=20,cache_read_input_tokens=10))))
             now = dt.datetime.now()
             (root/'session.jsonl').write_text('\n'.join([line(100,now-dt.timedelta(days=1)),line(10,now),line(20,now)]))
-            self.assertEqual(providers.claude_tokens(),100)
+            self.assertEqual(providers.claude_tokens(),{'claudeTokens':100, 'claudeCachedTokens':10})
+            # Old or invalid metadata must not turn a missing breakdown into zero cache use.
+            for value in (None, -1):
+                sample = json.loads(line(20,now))
+                sample['message']['usage']['cache_read_input_tokens'] = value
+                (root/'session.jsonl').write_text(json.dumps(sample))
+                self.assertEqual(providers.claude_tokens(),{'claudeTokens':90})
 
 if __name__ == "__main__":
     unittest.main()

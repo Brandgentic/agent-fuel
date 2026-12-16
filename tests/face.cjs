@@ -17,12 +17,12 @@ assert(labels(fuelFace(data,now+11,false)).includes("Unavailable"))
 assert(labels(fuelFace(null,now,false)).includes("Waiting for sync"))
 const point = pct=>fuelFace({...data,windows:[{...data.windows[0],left:pct}]},now,false).ops.find(a=>a[0]==="line" && a[3]===fuelColor(pct))[1][0]
 assert(point(100)[0]<point(50)[0] && point(50)[0]<point(1)[0])
-const details = { ...data,extra:{
+const details = { ...data,cachedTokens:100000,extra:{
   claude:{observed:now,windows:[{minutes:300,left:99,reset:now+20}]},
   gemini:{observed:now,windows:[{minutes:10080,left:82,reset:now+500}]},
   partner:{observed:now,windows:[{minutes:10080,left:0,reset:now+200}]},
   fable:{observed:now,windows:[{minutes:10080,left:31,reset:now+310}]},
-  claudeTokens:12010000
+  claudeTokens:12010000,claudeCachedTokens:10000000
 }}
 const full = fuelFace(details,now,false,true)
 assert.equal(full.height,368)
@@ -30,9 +30,15 @@ assert.equal(labels(full).filter(s=>s==="Antigravity").length,1)
 assert(!labels(full).includes("Claude / GPT") && !labels(full).includes("0%"))
 const emptyGemini = {...details,extra:{...details.extra,gemini:details.extra.partner}}
 assert(labels(fuelFace(emptyGemini,now,false,true)).includes("0%"))
-for(const p of ["Codex","Claude","Fable","Antigravity","Gemini","99%","31%","82%","Claude 12.01M"]) assert(labels(full).includes(p),p)
+for(const p of ["Codex","Claude","Fable","Antigravity","Gemini","99%","31%","82%","Tokens today","Cached","Uncached","Total","100K","23.46K","123.46K","10M","2.01M","12.01M"]) assert(labels(full).includes(p),p)
 assert(!labels(fuelFace(details,now+21,false,true)).includes("99%"))
-assert(!labels(fuelFace(details,now+21,false,true)).includes("Claude 12.01M"))
+const footerValues = d=>labels(fuelFace(d,now,false,true)).slice(-8)
+assert.deepEqual(footerValues(details),["Codex","100K","23.46K","123.46K","Claude","10M","2.01M","12.01M"])
+assert.deepEqual(labels(fuelFace(details,now+21,false,true)).slice(-8),["Codex","—","—","—","Claude","—","—","—"])
+assert.deepEqual(footerValues({...details,cachedTokens:undefined}).slice(0,4),["Codex","—","—","123.46K"])
+assert.deepEqual(footerValues({...details,cachedTokens:0}).slice(0,4),["Codex","0","123.46K","123.46K"])
+assert.deepEqual(footerValues({...details,incomplete:true}).slice(0,4),["Codex","—","—","—"])
+assert.deepEqual(footerValues({...details,cachedTokens:123457}).slice(0,4),["Codex","—","—","123.46K"])
 assert(labels(fuelFace(details,now,true)).includes("10%"))
 assert(labels(fuelFace(details,now,false)).includes("82%"))
 const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor
